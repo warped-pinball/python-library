@@ -83,7 +83,7 @@ class GameStatus:
 
     @classmethod
     def from_raw(cls, raw: Any) -> "GameStatus":
-        """Build a :class:`GameStatus` from a ``/api/game/live`` (or ``/api/game/status``) payload."""
+        """Build a :class:`GameStatus` from a ``/api/game/live`` payload."""
         return cls(
             game_active=_pick(raw, "game_active", "gameactive", "in_game", "active"),
             ball_in_play=_pick(raw, "ball_in_play", "ballinplay", "ball"),
