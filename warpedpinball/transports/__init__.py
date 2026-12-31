@@ -110,10 +110,7 @@ def _caller_stacklevel() -> int:
     package = __name__.split(".", 1)[0]
     level = 0
     frame = sys._getframe()
-    while frame is not None:
-        module = frame.f_globals.get("__name__", "")
-        if module != package and not module.startswith(package + "."):
-            break
+    while frame and frame.f_globals.get("__name__", "").split(".", 1)[0] == package:
         frame = frame.f_back
         level += 1
     return level
