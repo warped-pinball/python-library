@@ -20,6 +20,7 @@ from .exceptions import (
     AuthenticationError,
     AuthenticationRequiredError,
     CooldownError,
+    DeprecatedRouteWarning,
     DeviceTimeoutError,
     DeviceUnreachableError,
     MachineNotFoundError,
@@ -33,7 +34,7 @@ from .machine import GameEvent, Machine
 from .origin import OriginAuthError
 from .transports.http import HttpTransport
 
-__version__ = "0.5.0"
+__version__ = "0.6.0"
 
 __all__ = [
     "connect",
@@ -60,6 +61,7 @@ __all__ = [
     "CooldownError",
     "VectorServerError",
     "UnsupportedFirmwareError",
+    "DeprecatedRouteWarning",
     "__version__",
 ]
 

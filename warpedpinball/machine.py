@@ -63,6 +63,7 @@ class Machine:
         self.name = name
         self._lock = threading.RLock()
         self._firmware_version: Optional[str] = None
+        self._live_route_missing = False
 
     # -- lifecycle -----------------------------------------------------------
 
@@ -157,6 +158,8 @@ class Machine:
     def version(self) -> Any:
         """Firmware version from ``/api/version`` (also cached for error messages)."""
         result = self.call("/api/version")
+        # Also the check after an update, so look for newer routes again.
+        self._live_route_missing = False
         if isinstance(result, dict):
             self._firmware_version = str(
                 result.get("version") or result.get("Version") or result
@@ -173,8 +176,27 @@ class Machine:
         """Configured game/machine name from ``/api/game/name``."""
         return self.call("/api/game/name")
 
+    def game_live(self) -> Any:
+        """Current gameplay status (balls, scores, active flag) from ``/api/game/live``.
+
+        ``Live``, when present, holds the values only this title has, such as a
+        mode's timer or the letters collected so far. Firmware older than this
+        route is asked for ``/api/game/status`` instead, which has no ``Live``.
+        """
+        if not self._live_route_missing:
+            try:
+                return self.call("/api/game/live")
+            except UnsupportedFirmwareError:
+                self._live_route_missing = True
+        return self.call("/api/game/status")
+
     def game_status(self) -> Any:
-        """Current gameplay status (balls, scores, active flag) from ``/api/game/status``."""
+        """Current gameplay status from ``/api/game/status``. Use :meth:`game_live`.
+
+        Newer firmware deprecates this route. It still answers as it always
+        did, and calling it issues a
+        :class:`~warpedpinball.exceptions.DeprecatedRouteWarning`.
+        """
         return self.call("/api/game/status")
 
     def active_config(self) -> Any:
@@ -518,7 +540,7 @@ class Machine:
     # -- polling -----------------------------------------------------------------------
 
     def watch_game(self, interval: float = 1.0) -> Iterator[GameEvent]:
-        """Poll ``/api/game/status`` and yield change events forever.
+        """Poll :meth:`game_live` and yield change events forever.
 
         Keep ``interval`` >= 0.5 s to be kind to the device (enforced).
         Change detection is heuristic over common status keys; anything else
@@ -527,7 +549,7 @@ class Machine:
         interval = max(interval, 0.5)
         prev: Any = None
         while True:
-            status = self.game_status()
+            status = self.game_live()
             if prev is not None and status != prev:
                 yield from _diff_status(prev, status)
             prev = status

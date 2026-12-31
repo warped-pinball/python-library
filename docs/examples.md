@@ -31,7 +31,7 @@ for board in sorted(boards, key=lambda b: b.name.lower()):
 
 To show more than name and IP, the script then connects to each board by IP and
 asks it a few read-only questions — `version()`, `game_name()`, and
-`game_status()` — none of which need a password. Boards are contacted
+`game_live()` — none of which need a password. Boards are contacted
 concurrently with a `ThreadPoolExecutor` so one slow board doesn't hold up the
 rest, and any board that fails to answer (mid-reboot, briefly unreachable) is
 reported inline instead of aborting the whole run:

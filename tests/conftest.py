@@ -90,6 +90,7 @@ class FakeResponse:
         text: str = "",
         json_data: Any = None,
         chunks: Optional[List[bytes]] = None,
+        headers: Optional[dict] = None,
     ):
         self.status_code = status_code
         if json_data is not None and not text:
@@ -97,6 +98,7 @@ class FakeResponse:
         self.text = text
         self._json_data = json_data
         self.chunks = chunks or []
+        self.headers = headers or {}
         self.closed = False
 
     def json(self) -> Any:

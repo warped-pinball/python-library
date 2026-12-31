@@ -40,7 +40,7 @@ def test_status_prints_json(monkeypatch, capsys):
     monkeypatch.setattr(
         warpedpinball,
         "connect",
-        fake_connect({"/api/game/status": {"GameActive": True}}),
+        fake_connect({"/api/game/live": {"GameActive": True}}),
     )
     assert main(["status", "elvira"]) == 0
     assert '"GameActive": true' in capsys.readouterr().out
@@ -107,9 +107,9 @@ def test_print_json_non_container_prints_scalar(monkeypatch, capsys):
         "/api/game/name": "Elvira and the Party Monsters",
     }
     monkeypatch.setattr(warpedpinball, "connect", fake_connect(responses))
-    # status prints game_status; use a scalar response there instead.
+    # status prints game_live; use a scalar response there instead.
     monkeypatch.setattr(
-        warpedpinball, "connect", fake_connect({"/api/game/status": "idle"})
+        warpedpinball, "connect", fake_connect({"/api/game/live": "idle"})
     )
     assert main(["status", "elvira"]) == 0
     assert capsys.readouterr().out.strip() == "idle"
