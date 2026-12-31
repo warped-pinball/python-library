@@ -26,7 +26,7 @@ machine = warpedpinball.connect_usb()
 # Machines are context managers
 with warpedpinball.connect("elvira") as m:
     print(m.version())
-    print(m.game_status())
+    print(m.game_live())
     print(m.leaderboard())
 ```
 
@@ -115,7 +115,7 @@ raises `AuthenticationError`.
 
 ```python
 m.version()             # firmware version
-m.game_status()         # live game status (scores, ball in play, ...)
+m.game_live()           # live game status (scores, ball in play, title extras)
 m.leaderboard()         # high scores
 m.players()             # player roster
 m.update_player(id=3, initials="MAX", full_name="Max M.")   # authenticated
@@ -209,7 +209,7 @@ request/response shapes for the memory routes are in the
 
 ## Watching a game live
 
-`watch_game()` polls `/api/game/status` and yields `GameEvent`s
+`watch_game()` polls `game_live()` and yields `GameEvent`s
 (`game_started`, `game_ended`, `ball_changed`, `score_changed`,
 `status_changed`) forever:
 
@@ -266,6 +266,39 @@ All exceptions derive from `warpedpinball.VectorError`:
 | `CooldownError` | Route locked or in cooldown (HTTP 409/429; `.retry_after` hint in seconds) |
 | `VectorServerError` | The device handler raised an error (HTTP 5xx; `.status`) |
 | `UnsupportedFirmwareError` | The route doesn't exist on this firmware (HTTP 404); an update may be required |
+
+### Deprecated routes
+
+When a firmware update replaces a route, the board keeps answering the old one
+and says which route to move to. The library passes that on as a
+`DeprecatedRouteWarning`, over WiFi and USB alike:
+
+```
+bot.py:12: DeprecatedRouteWarning: /api/game/status is deprecated by the firmware on
+http://192.168.1.42. It still works, but a later firmware may remove it. Use
+/api/game/live instead (Machine.game_live()).
+```
+
+Nothing breaks: the call returns what it always did. The warning points at the
+line in your code that made the call, and shows once per route per connection,
+so a polling loop does not repeat it. It uses Python's standard `warnings`
+module:
+
+```python
+import logging
+import warnings
+from warpedpinball import DeprecatedRouteWarning
+
+logging.captureWarnings(True)                              # send it to your log
+warnings.simplefilter("ignore", DeprecatedRouteWarning)    # or hide it
+warnings.simplefilter("error", DeprecatedRouteWarning)     # or fail, for tests
+```
+
+The warning object has `.path`, `.successor` and `.target` if you want to act on
+them.
+
+`game_status()` is the first example: use `game_live()`, which also has the
+title's own values under `Live` and works on older firmware too.
 
 ### Connection and timeout failures
 

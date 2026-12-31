@@ -43,7 +43,7 @@ def describe(board):
         with warpedpinball.connect(ip) as m:
             facts["firmware"] = _version_string(m.version())
             facts["game"] = _scalar(m.game_name())
-            status = m.game_status()
+            status = m.game_live()
             facts["in_game"] = bool(_field(status, "GameActive", "game_active"))
     except (TransportError, VectorError, OSError) as error:
         facts["error"] = str(error)

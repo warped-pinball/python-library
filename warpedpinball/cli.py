@@ -55,7 +55,7 @@ def cmd_discover(args: argparse.Namespace) -> int:
 def cmd_status(args: argparse.Namespace) -> int:
     """``vector status``: print live game status as JSON."""
     with _connect(args) as m:
-        _print_json(m.game_status())
+        _print_json(m.game_live())
     return 0
 
 

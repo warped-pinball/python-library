@@ -145,6 +145,32 @@ class VectorServerError(VectorError):
         super().__init__(message)
 
 
+class DeprecatedRouteWarning(FutureWarning):
+    """A warning, not an error: the board says the route just called is on its
+    way out.
+
+    The call still worked and its result is unchanged. Issued through
+    :mod:`warnings`, once per route per connection, pointing at the line of
+    your code that made the call. It derives from :class:`FutureWarning`
+    because Python hides plain ``DeprecationWarning`` by default.
+
+    ``path`` is the route that was called, ``successor`` the route the board
+    names as its replacement (or ``None``), and ``target`` the board.
+    """
+
+    def __init__(self, path: str, successor: Optional[str], target: str, hint: str = ""):
+        self.path = path
+        self.successor = successor
+        self.target = target
+        message = (
+            f"{path} is deprecated by the firmware on {target}. "
+            "It still works, but a later firmware may remove it."
+        )
+        if successor:
+            message += f" Use {successor} instead{f' ({hint})' if hint else ''}."
+        super().__init__(message)
+
+
 class UnsupportedFirmwareError(VectorError):
     """The route does not exist on this firmware version (HTTP 404)."""
 

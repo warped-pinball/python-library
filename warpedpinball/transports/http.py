@@ -171,6 +171,7 @@ class HttpTransport(Transport):
                 if not auth.is_retryable_auth_failure(exc.reason):
                     raise
             resp = self._send(path, body_str, authenticated, stream=stream)
+        self._check_deprecation(path, resp.headers)
         return resp
 
     # -- Transport interface -------------------------------------------------

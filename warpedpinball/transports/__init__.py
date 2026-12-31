@@ -3,12 +3,17 @@
 from __future__ import annotations
 
 import json
+import sys
+import warnings
 from abc import ABC, abstractmethod
-from typing import Any, Iterator, Optional
+from typing import Any, Iterator, Mapping, Optional, Set
+
+from requests.utils import parse_header_links
 
 from ..exceptions import (
     AuthenticationError,
     CooldownError,
+    DeprecatedRouteWarning,
     UnsupportedFirmwareError,
     VectorServerError,
 )
@@ -18,6 +23,11 @@ ROUTE_COOLDOWNS = {
     "/api/logs": 10.0,
     "/api/update/check": 10.0,
     "/api/adjustments/restore": 5.0,
+}
+
+#: Wrappers to suggest when a board names one of these as a route's replacement.
+ROUTE_WRAPPERS = {
+    "/api/game/live": "Machine.game_live()",
 }
 
 
@@ -94,6 +104,18 @@ def raise_for_status(status: int, body: Any, path: str) -> None:
     )
 
 
+def _caller_stacklevel() -> int:
+    """``warnings.warn`` stacklevel, for the function calling this one, of the
+    nearest frame outside this package: the user's own line of code."""
+    package = __name__.split(".", 1)[0]
+    level = 0
+    frame = sys._getframe()
+    while frame and frame.f_globals.get("__name__", "").split(".", 1)[0] == package:
+        frame = frame.f_back
+        level += 1
+    return level
+
+
 class Transport(ABC):
     """Abstract transport. HTTP and USB implement the same interface, so all
     ``Machine`` methods work identically over both."""
@@ -104,6 +126,35 @@ class Transport(ABC):
 
     #: Password used for HMAC signing (ignored by transports that don't sign).
     password: Optional[str] = None
+
+    #: Deprecated routes already warned about on this connection.
+    _warned_routes: Optional[Set[str]] = None
+
+    def _check_deprecation(self, path: str, headers: Mapping[str, Any]) -> None:
+        """Issue a :class:`DeprecatedRouteWarning` if the response headers ask for one.
+
+        Firmware marks an old route with ``Deprecation`` (any value: ``true`` or
+        an RFC 9745 date) and names its replacement in
+        ``Link: </api/new>; rel="successor-version"``. Transports call this with
+        the headers of every response.
+        """
+        lowered = {str(name).lower(): str(value) for name, value in headers.items()}
+        if "deprecation" not in lowered:
+            return
+        route = path.split("?", 1)[0]
+        if self._warned_routes is None:
+            self._warned_routes = set()
+        if route in self._warned_routes:
+            return
+        self._warned_routes.add(route)
+        successor = None
+        for link in parse_header_links(lowered.get("link", "")):
+            if link.get("rel") == "successor-version":
+                successor = link["url"]
+        warning = DeprecatedRouteWarning(
+            route, successor, self.description, hint=ROUTE_WRAPPERS.get(successor or "", "")
+        )
+        warnings.warn(warning, stacklevel=_caller_stacklevel())
 
     @abstractmethod
     def request(

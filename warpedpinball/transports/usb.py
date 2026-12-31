@@ -153,7 +153,9 @@ class UsbTransport(Transport):
                 continue  # read timeout tick; keep waiting until deadline
             line = raw.decode("utf-8", errors="replace")
             if RESPONSE_PREFIX in line:
-                return parse_response_line(line)
+                envelope = parse_response_line(line)
+                self._check_deprecation(path, envelope.get("headers") or {})
+                return envelope
             # otherwise: firmware console noise on the shared port, so skip it
         raise TransportError(
             f"Timed out waiting for USB response to {path} on {self.port}"

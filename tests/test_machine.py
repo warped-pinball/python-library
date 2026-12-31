@@ -27,6 +27,7 @@ WRAPPER_CASES = [
     (lambda m: m.version(), "/api/version", False),
     (lambda m: m.machine_id(), "/api/machine_id", False),
     (lambda m: m.game_name(), "/api/game/name", False),
+    (lambda m: m.game_live(), "/api/game/live", False),
     (lambda m: m.game_status(), "/api/game/status", False),
     (lambda m: m.active_config(), "/api/game/active_config", False),
     (lambda m: m.reboot_game(), "/api/game/reboot", True),
@@ -318,7 +319,7 @@ def test_watch_game_events(monkeypatch):
         {"GameActive": False, "BallInPlay": 0, "Scores": [1500, 0]},
     ]
     it = iter(statuses)
-    machine, _ = make_machine(responses={"/api/game/status": lambda _p, _b: next(it)})
+    machine, _ = make_machine(responses={"/api/game/live": lambda _p, _b: next(it)})
 
     events = []
     gen = machine.watch_game(interval=0)
